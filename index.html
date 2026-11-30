@@ -359,6 +359,17 @@
   .prod-thumbs img { width:44px; height:44px; object-fit:cover; border-radius:8px; border:2px solid transparent; cursor:pointer; flex:0 0 auto; opacity:.75; }
   .prod-thumbs img.active { border-color:var(--blue,#2563eb); opacity:1; }
   .prod-desc { font-size:12.5px; color:var(--ink-soft); margin:6px 0 2px; line-height:1.4; white-space:pre-line; }
+  .gasto-row { display:grid; grid-template-columns:1fr 120px 32px; gap:8px; align-items:center; margin-bottom:6px; }
+  .gasto-row input[type=text], .extra-add-row input[type=text] { width:100%; min-width:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:#fff; }
+  .gasto-row .g-del { width:30px; height:30px; border:none; border-radius:50%; background:#fee2e2; color:#b91c1c; font-size:16px; cursor:pointer; }
+  .caja-extras { margin-bottom:14px; padding:10px; border:1.5px dashed #93c5fd; border-radius:12px; background:#f8fbff; }
+  .extra-add-row { display:grid; grid-template-columns:1fr 110px auto; gap:8px; align-items:center; }
+  .extras-chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .extra-chip { display:inline-flex; align-items:center; gap:4px; border:1.5px solid #93c5fd; background:#eff6ff; color:#1d4ed8; font-weight:700; font-size:12.5px; padding:5px 6px 5px 10px; border-radius:999px; cursor:pointer; }
+  .extra-chip .x { width:16px; height:16px; line-height:16px; text-align:center; border-radius:50%; color:#64748b; font-size:12px; }
+  .extra-item { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:5px 0; border-bottom:1px solid var(--line); }
+  .extra-item .del { border:none; background:none; color:#b91c1c; font-size:16px; cursor:pointer; margin-left:8px; }
+  .extras-note { font-size:11.5px; color:var(--ink-soft); margin:6px 0 0; }
   .caja-row { flex-wrap: wrap; }
   .caja-extra { flex: 0 0 100%; min-width: 0; }
   .acc-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px; background:#eef2ff; color:#3730a3; margin-left:3px; }
@@ -1659,6 +1670,17 @@
 
       <!-- Resumen de totales y reparto en 3 cuentas -->
       <div id="caja-cart-totals" style="display:none; margin-top:14px; border-top:1.5px solid var(--line); padding-top:12px;">
+        <div id="caja-extras" class="caja-extras">
+          <p class="eyebrow" style="margin-bottom:6px;">➕ Costo extra de esta venta</p>
+          <div id="caja-extras-list"></div>
+          <div id="caja-extras-chips" class="extras-chips"></div>
+          <div class="extra-add-row">
+            <input type="text" id="cx-nombre" maxlength="40" placeholder="Ej: Bolsa, envío…">
+            <div class="input-group"><span class="unit">$</span><input type="number" id="cx-monto" min="0" step="50" inputmode="numeric" placeholder="800"></div>
+            <button type="button" id="cx-add" class="btn-otro-valor open">＋ Añadir</button>
+          </div>
+          <p class="extras-note" id="cx-note">Se suma al costo y se reparte 50/50 entre Seba y Camila.</p>
+        </div>
         <p class="eyebrow" style="margin-bottom:8px;">Total y reparto para cuentas de banco</p>
         <div class="stat-row">
           <div class="stat-card blue"><p class="stat-label">Total Venta</p><p class="stat-value" id="caja-venta">$0</p></div>
@@ -1888,8 +1910,8 @@
 
     <!-- IMANES Y ARGOLLA -->
     <div class="panel">
-      <p class="panel-title">🧲 Imanes y argolla</p>
-      <p class="panel-sub">Su costo (precio en Ajustes) se suma al costo de producción.</p>
+      <p class="panel-title">🧲 Imanes, argolla y otros gastos</p>
+      <p class="panel-sub">Todo se suma al costo de producción del producto.</p>
       <div class="field">
         <label for="c-imanes">Cantidad de imanes</label>
         <div class="input-group"><input type="number" id="c-imanes" step="1" min="0" placeholder="0"><span class="unit">u</span><span class="unit" id="c-imanes-tag"></span></div>
@@ -1897,6 +1919,12 @@
       <div class="seg-row" style="margin-top:8px;">
         <button type="button" class="seg-btn active" id="c-btn-sin-argolla">Sin argolla</button>
         <button type="button" class="seg-btn" id="c-btn-con-argolla">🔗 Con argolla</button>
+      </div>
+      <p class="eyebrow" style="margin:14px 0 6px;">📦 Otros gastos (bolsa, caja, etc.)</p>
+      <div id="c-gastos"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+        <button type="button" class="btn-otro-valor" id="c-gasto-add">＋ Agregar gasto</button>
+        <button type="button" class="btn-otro-valor" id="c-gasto-bolsa" style="border-color:#93c5fd; background:#eff6ff; color:#1d4ed8;">🛍️ Bolsa</button>
       </div>
     </div>
 
@@ -1912,6 +1940,7 @@
       <div class="r-line" id="c-linePintura" style="display:none;"><span>Costo pintura</span><span class="val" id="c-outPintura">$0</span></div>
       <div class="r-line" id="c-lineImanes" style="display:none;"><span>Imanes</span><span class="val" id="c-outImanes">$0</span></div>
       <div class="r-line" id="c-lineArgolla" style="display:none;"><span>Argolla</span><span class="val" id="c-outArgolla">$0</span></div>
+      <div class="r-line" id="c-lineGastos" style="display:none;"><span>Otros gastos</span><span class="val" id="c-outGastos">$0</span></div>
       <div class="r-line r-total">
         <span>🏦 Costo de producción (Cuenta Inversión)</span>
         <span class="val" id="c-outTotal">$0</span>
@@ -2627,7 +2656,7 @@
 <script src="/vendor/supabase.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  const fmt = n => '$' + Math.round(n || 0).toLocaleString('es-CL');
+  const fmt = n => { const r = Math.round(n || 0); return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('es-CL'); };
 
   // ---------- Supabase ----------
   const SUPABASE_URL = 'https://ywocbwnfgglfksbzkngw.supabase.co';
@@ -3142,6 +3171,7 @@
   let cMargen = 50;
   let tienePintura = false;
   let tieneArgolla = false;
+  let currentGastos = [];
   let splitMine = 60;
   let editingId = null;
 
@@ -3191,6 +3221,36 @@
     calcCostos();
   });
 
+  // Otros gastos del producto
+  function renderGastos() {
+    const box = $('c-gastos');
+    if (!box) return;
+    box.innerHTML = '';
+    currentGastos.forEach((g, i) => {
+      const row = document.createElement('div');
+      row.className = 'gasto-row';
+      row.innerHTML = `<input type="text" class="g-n" maxlength="40" placeholder="Ej: Bolsa" value="${esc(g.n)}"><div class="input-group"><span class="unit">$</span><input type="number" class="g-m" min="0" step="50" inputmode="numeric" placeholder="0" value="${g.m || ''}"></div><button type="button" class="g-del" title="Quitar">×</button>`;
+      row.querySelector('.g-n').addEventListener('input', e => { g.n = e.target.value; });
+      row.querySelector('.g-m').addEventListener('input', e => { g.m = Math.max(0, parseFloat(e.target.value) || 0); calcCostos(); });
+      row.querySelector('.g-del').addEventListener('click', () => { currentGastos.splice(i, 1); renderGastos(); calcCostos(); });
+      box.appendChild(row);
+    });
+  }
+  function setGastos(arr) {
+    currentGastos = (arr || []).map(g => ({ n: g.n || '', m: Number(g.m) || 0 }));
+    renderGastos();
+  }
+  $('c-gasto-add')?.addEventListener('click', () => {
+    if (currentGastos.length >= 10) return;
+    currentGastos.push({ n: '', m: 0 }); renderGastos();
+    const ins = document.querySelectorAll('#c-gastos .g-n'); ins[ins.length - 1]?.focus();
+  });
+  $('c-gasto-bolsa')?.addEventListener('click', () => {
+    if (currentGastos.length >= 10) return;
+    currentGastos.push({ n: 'Bolsa', m: 0 }); renderGastos();
+    const ins = document.querySelectorAll('#c-gastos .g-m'); ins[ins.length - 1]?.focus();
+  });
+
   // Argolla
   function setArgolla(v) {
     tieneArgolla = !!v;
@@ -3238,7 +3298,7 @@
     const costoLuz = horas * ajustes.consumo * ajustes.precioKwh;
     const costoMaquina = horas * tarifaHora;
     const costoPintura = tienePintura ? (parseFloat($('c-pintura')?.value) || 0) : 0;
-    const costoAcc = Math.max(0, parseInt($('c-imanes')?.value, 10) || 0) * (ajustes.precioIman || 0) + (tieneArgolla ? (ajustes.precioArgolla || 0) : 0);
+    const costoAcc = Math.max(0, parseInt($('c-imanes')?.value, 10) || 0) * (ajustes.precioIman || 0) + (tieneArgolla ? (ajustes.precioArgolla || 0) : 0) + currentGastos.reduce((a, g) => a + (Number(g.m) || 0), 0);
     const costoProduccion = Math.round(costoMaterial + costoLuz + costoMaquina + costoPintura + costoAcc);
 
     if (costoProduccion > 0 && inputVal >= costoProduccion) {
@@ -5547,9 +5607,9 @@
             cantidad: 1,
             costoUnit: c.costoProduccion,
             costoDesglose: {
-              filamento: Math.max(0, c.costoProduccion - Math.round(c.costoLuz) - Math.round(c.costoMaquina) - Math.round(c.costoPintura) - Math.round(c.costoIman) - Math.round(c.costoArgolla)),
+              filamento: Math.max(0, c.costoProduccion - Math.round(c.costoLuz) - Math.round(c.costoMaquina) - Math.round(c.costoPintura) - Math.round(c.costoIman) - Math.round(c.costoArgolla) - Math.round(c.costoGastos)),
               luz: Math.round(c.costoLuz), maquina: Math.round(c.costoMaquina), pintura: Math.round(c.costoPintura),
-              imanes: Math.round(c.costoIman), argolla: Math.round(c.costoArgolla)
+              imanes: Math.round(c.costoIman), argolla: Math.round(c.costoArgolla), extras: Math.round(c.costoGastos)
             },
             precioUnitario: finalPrecio,
             color: eff.desc,
@@ -5576,7 +5636,7 @@
             horas: c.horas,
             pintura: c.tienePintura,
             pinturaManual: c.tienePintura ? c.costoPintura : null,
-            imanes: c.imanes, argolla: c.argolla,
+            imanes: c.imanes, argolla: c.argolla, gastos: c.gastos,
             precioVenta: finalPrecio,
             splitMine: c.splitMine,
             descuento: c.descuento || 0,
@@ -5675,12 +5735,14 @@
     const nImanes = Math.max(0, parseInt($('c-imanes')?.value, 10) || 0);
     const costoIman = nImanes * (ajustes.precioIman || 0);
     const costoArgolla = tieneArgolla ? (ajustes.precioArgolla || 0) : 0;
+    const costoGastos = currentGastos.reduce((a, g) => a + (Number(g.m) || 0), 0);
 
     // Costo de producción en pesos chilenos exactos
-    const costoProduccion = Math.round(costoMaterial + costoLuz + costoMaquina + costoPintura + costoIman + costoArgolla);
+    const costoProduccion = Math.round(costoMaterial + costoLuz + costoMaquina + costoPintura + costoIman + costoArgolla + costoGastos);
 
     if ($('c-imanes-tag')) $('c-imanes-tag').textContent = ajustes.precioIman ? `× ${fmt(ajustes.precioIman)} = ${fmt(costoIman)}` : '';
     if ($('c-lineImanes')) { $('c-lineImanes').style.display = nImanes > 0 ? 'flex' : 'none'; $('c-outImanes').textContent = fmt(costoIman); }
+    if ($('c-lineGastos')) { $('c-lineGastos').style.display = costoGastos > 0 ? 'flex' : 'none'; $('c-outGastos').textContent = fmt(costoGastos); }
     if ($('c-lineArgolla')) { $('c-lineArgolla').style.display = tieneArgolla ? 'flex' : 'none'; $('c-outArgolla').textContent = fmt(costoArgolla); }
 
     $('c-outMaterial').textContent = fmt(costoMaterial);
@@ -5752,6 +5814,8 @@
       argolla: tieneArgolla,
       costoIman,
       costoArgolla,
+      gastos: currentGastos.filter(g => g.m > 0).map(g => ({ n: g.n.trim() || 'Gasto', m: g.m })),
+      costoGastos,
       costoMaterial,
       costoLuz,
       costoMaquina,
@@ -5778,6 +5842,7 @@
     $('c-pintura').value = '';
     $('c-precio').value = '';
     if ($('c-imanes')) $('c-imanes').value = '';
+    setGastos([]);
     setArgolla(false);
     tienePintura = false;
     splitMine = 60;
@@ -5823,7 +5888,7 @@
       horas: c.horas,
       pintura: c.tienePintura,
       pinturaManual: c.tienePintura ? c.costoPintura : null,
-      imanes: c.imanes, argolla: c.argolla,
+      imanes: c.imanes, argolla: c.argolla, gastos: c.gastos,
       precioVenta: finalPrecioVenta,
       splitMine: c.splitMine,
       descuento: c.descuento || 0,
@@ -5855,6 +5920,7 @@
     $('c-horas').value = p.horas || '';
     
     if ($('c-imanes')) $('c-imanes').value = p.imanes || '';
+    setGastos(p.gastos || []);
     setArgolla(!!p.argolla);
     tienePintura = !!p.pintura;
     $('c-btn-sin-pintura').classList.toggle('active', !tienePintura);
@@ -5915,7 +5981,7 @@
   function computeProductCost(p, overrideColorId, acc) {
     const r = computeProductCostReal(p, overrideColorId, acc);
     if (p && p._pub) {
-      return Object.assign({}, r, { costoMaterial: 0, costoLuz: 0, costoMaquina: 0, costoPintura: 0, costoIman: 0, costoArgolla: 0, costoTotal: 0, precioKg: 0 });
+      return Object.assign({}, r, { costoMaterial: 0, costoLuz: 0, costoMaquina: 0, costoPintura: 0, costoIman: 0, costoArgolla: 0, costoGastos: 0, costoTotal: 0, precioKg: 0 });
     }
     return r;
   }
@@ -5924,9 +5990,9 @@
   function costDesglose(p, overrideColorId, acc) {
     const c = computeProductCostReal(p, overrideColorId, acc);
     const luz = Math.round(c.costoLuz), maquina = Math.round(c.costoMaquina), pintura = Math.round(c.costoPintura);
-    const imanes = Math.round(c.costoIman), argolla = Math.round(c.costoArgolla);
-    const filamento = Math.max(0, Math.round(c.costoTotal) - luz - maquina - pintura - imanes - argolla);
-    return { filamento, luz, maquina, pintura, imanes, argolla };
+    const imanes = Math.round(c.costoIman), argolla = Math.round(c.costoArgolla), extras = Math.round(c.costoGastos);
+    const filamento = Math.max(0, Math.round(c.costoTotal) - luz - maquina - pintura - imanes - argolla - extras);
+    return { filamento, luz, maquina, pintura, imanes, argolla, extras };
   }
 
   function computeProductCostReal(p, overrideColorId, acc) {
@@ -5948,8 +6014,9 @@
     const conArg = (acc && acc.argolla !== undefined && acc.argolla !== null) ? !!acc.argolla : !!p.argolla;
     const costoIman = Math.max(0, nIm) * (ajustes.precioIman || 0);
     const costoArgolla = conArg ? (ajustes.precioArgolla || 0) : 0;
-    const costoTotal = Math.round(costoMaterial + costoLuz + costoMaquina + costoPintura + costoIman + costoArgolla);
-    return { costoMaterial, costoLuz, costoMaquina, costoPintura, costoIman, costoArgolla, imanes: nIm, argolla: conArg, costoTotal, precioKg: eff.precioKg, desc: eff.desc, dots: eff.dots || [] };
+    const costoGastos = (Array.isArray(p.gastos) ? p.gastos : []).reduce((a, g) => a + (Number(g.m) || 0), 0);
+    const costoTotal = Math.round(costoMaterial + costoLuz + costoMaquina + costoPintura + costoIman + costoArgolla + costoGastos);
+    return { costoMaterial, costoLuz, costoMaquina, costoPintura, costoIman, costoArgolla, costoGastos, imanes: nIm, argolla: conArg, costoTotal, precioKg: eff.precioKg, desc: eff.desc, dots: eff.dots || [] };
   }
 
   // ---------- Cálculo proporcional del precio de venta según margen de color ----------
@@ -6010,14 +6077,19 @@
     const { extra, ...rest } = cfg;
     const imgs = (extra && Array.isArray(extra.imgs) ? extra.imgs : []).map(safeImg).filter(Boolean).slice(0, MAX_EXTRA_IMAGES);
     const desc = extra && typeof extra.desc === 'string' ? extra.desc.slice(0, 300) : '';
-    return { cfg: Object.keys(rest).length ? rest : null, imgs, desc };
+    const gastos = (extra && Array.isArray(extra.gastos) ? extra.gastos : []).slice(0, 10)
+      .map(g => ({ n: String(g && g.n || '').slice(0, 40), m: Math.max(0, Number(g && g.m) || 0) })).filter(g => g.m > 0);
+    return { cfg: Object.keys(rest).length ? rest : null, imgs, desc, gastos };
   }
-  function withExtra(p) {
+  // forPublic=true: sin gastos/costos (el catálogo público nunca ve costos)
+  function withExtra(p, forPublic) {
     const imgs = (p.imagenes || []).slice(0, MAX_EXTRA_IMAGES);
     const desc = (p.descripcion || '').slice(0, 300);
-    if (!imgs.length && !desc) return p.coloresConfig || null;
+    const gastos = forPublic ? [] : (p.gastos || []).filter(g => Number(g.m) > 0).slice(0, 10);
+    if (!imgs.length && !desc && !gastos.length) return p.coloresConfig || null;
     const base = p.coloresConfig ? Object.assign({}, p.coloresConfig) : { tipo: 'single', colorId: p.colorId || null };
     base.extra = { imgs, desc };
+    if (gastos.length) base.extra.gastos = gastos;
     return base;
   }
 
@@ -6026,6 +6098,7 @@
     return {
       imagenes: ex.imgs,
       descripcion: ex.desc,
+      gastos: ex.gastos,
       id: Number(r.id),
       nombre: r.nombre,
       imagenUrl: r.imagen_url || '',
@@ -6072,6 +6145,7 @@
     return {
       imagenes: ex.imgs,
       descripcion: ex.desc,
+      gastos: [],
       id: Number(r.id),
       nombre: r.nombre,
       imagenUrl: safeImg(r.imagen_url),
@@ -6120,7 +6194,7 @@
         }
         return {
           id: p.id, nombre: p.nombre, imagen_url: p.imagenUrl || null,
-          color_id: p.colorId || null, colores_config: withExtra(p),
+          color_id: p.colorId || null, colores_config: withExtra(p, true),
           gramos: p.gramos || 0, pintura: !!p.pintura, descuento: Number(p.descuento) || 0,
           precio_base: (p.precioVenta && p.precioVenta > 0) ? Math.round(p.precioVenta) : null,
           precios, updated_at: now
@@ -6254,7 +6328,50 @@
     onCartUpdated();
   }
 
+  // Costos extra de la venta actual (ej. bolsa +800): se suman al costo y se reparten 50/50
+  let cajaExtras = [];
+  const EXTRAS_LS = 'p3d_gastos_rapidos';
+  function getExtrasRapidos() {
+    try {
+      const a = JSON.parse(localStorage.getItem(EXTRAS_LS) || 'null');
+      if (Array.isArray(a)) return a.filter(x => x && x.n && Number(x.m) > 0).slice(0, 8);
+    } catch (e) {}
+    return [{ n: 'Bolsa', m: 800 }];
+  }
+  function saveExtrasRapidos(a) { try { localStorage.setItem(EXTRAS_LS, JSON.stringify(a.slice(0, 8))); } catch (e) {} }
+  function extrasTotal() { return cajaExtras.reduce((a, x) => a + (Number(x.m) || 0), 0); }
+  function renderCajaExtras() {
+    const list = $('caja-extras-list'), chips = $('caja-extras-chips');
+    if (!list || !chips) return;
+    list.innerHTML = cajaExtras.map((x, i) => `<div class="extra-item"><span>📦 ${esc(x.n)}</span><span><strong>${fmt(x.m)}</strong><button type="button" class="del" data-i="${i}" title="Quitar">×</button></span></div>`).join('');
+    list.querySelectorAll('.del').forEach(b => b.addEventListener('click', () => { cajaExtras.splice(Number(b.dataset.i), 1); onCartUpdated(); }));
+    chips.innerHTML = getExtrasRapidos().map((x, i) => `<span class="extra-chip" data-i="${i}">＋ ${esc(x.n)} ${fmt(x.m)}<span class="x" data-del="${i}" title="Quitar atajo">×</span></span>`).join('');
+    chips.querySelectorAll('.extra-chip').forEach(ch => ch.addEventListener('click', (e) => {
+      const rap = getExtrasRapidos();
+      if (e.target.dataset.del !== undefined) { rap.splice(Number(e.target.dataset.del), 1); saveExtrasRapidos(rap); renderCajaExtras(); return; }
+      const x = rap[Number(ch.dataset.i)];
+      if (x) { cajaExtras.push({ n: x.n, m: x.m }); onCartUpdated(); }
+    }));
+    const tot = extrasTotal();
+    const note = $('cx-note');
+    if (note) note.innerHTML = tot > 0
+      ? `Costo extra <strong>${fmt(tot)}</strong> → cada uno (Seba y Camila) aporta <strong>${fmt(tot / 2)}</strong> y se descuenta de su parte.`
+      : 'Se suma al costo y se reparte 50/50 entre Seba y Camila.';
+  }
+  $('cx-add')?.addEventListener('click', () => {
+    const n = ($('cx-nombre').value || '').trim() || 'Gasto extra';
+    const m = Math.round(parseFloat($('cx-monto').value) || 0);
+    if (!(m > 0)) { $('cx-monto').focus(); $('cx-monto').classList.add('input-error'); return; }
+    $('cx-monto').classList.remove('input-error');
+    cajaExtras.push({ n, m });
+    const rap = getExtrasRapidos();
+    if (!rap.some(x => x.n.toLowerCase() === n.toLowerCase() && x.m === m)) { rap.push({ n, m }); saveExtrasRapidos(rap); }
+    $('cx-nombre').value = ''; $('cx-monto').value = '';
+    onCartUpdated();
+  });
+
   function clearCart() {
+    cajaExtras = [];
     cajaCart = {};
     onCartUpdated();
   }
@@ -6288,11 +6405,16 @@
       suParte += utilidadLinea * ((100 - splitSeba) / 100);
       count += q;
     }
+    const ex = count > 0 ? extrasTotal() : 0;
+    totalCosto += ex;
+    tuParte -= ex / 2;
+    suParte -= ex / 2;
     return {
       totalVenta: Math.round(totalVenta),
       totalCosto: Math.round(totalCosto),
       tuParte: Math.round(tuParte),
       suParte: Math.round(suParte),
+      extra: ex,
       count
     };
   }
@@ -6643,6 +6765,7 @@
                 <div>Pintura<strong>${fmt(c.costoPintura)}</strong></div>
                 ${c.costoIman > 0 ? `<div>🧲 Imanes (${c.imanes})<strong>${fmt(c.costoIman)}</strong></div>` : ''}
                 ${c.costoArgolla > 0 ? `<div>🔗 Argolla<strong>${fmt(c.costoArgolla)}</strong></div>` : ''}
+                ${c.costoGastos > 0 ? `<div>📦 Otros gastos<strong>${fmt(c.costoGastos)}</strong></div>` : ''}
               </div>
 
               <!-- 🏦 DISTRIBUCIÓN PARA BANCOS -->
@@ -6969,6 +7092,7 @@
     });
 
     // Actualizar visualización de totales en Caja
+    renderCajaExtras();
     const t = computeCartTotals();
     $('caja-venta').textContent = fmt(t.totalVenta);
     $('caja-costo').textContent = fmt(t.totalCosto);
@@ -7293,6 +7417,21 @@
       totalVenta += ventaLinea;
       tuParte += utilidadLinea * (splitSeba / 100);
       suParte += utilidadLinea * ((100 - splitSeba) / 100);
+    });
+
+    // Costos extra de la venta (ej. bolsa): suman al costo y se reparten 50/50
+    cajaExtras.forEach(x => {
+      const m = Math.round(Number(x.m) || 0);
+      if (m <= 0) return;
+      items.push({
+        nombre: 'Costo extra: ' + x.n, colorDesc: '', dots: [], cantidad: 1,
+        precioUnit: 0, costoUnit: m,
+        costoDesglose: { filamento: 0, luz: 0, maquina: 0, pintura: 0, imanes: 0, argolla: 0, extras: m },
+        splitMine: 50, esExtra: true
+      });
+      totalCosto += m;
+      tuParte -= m / 2;
+      suParte -= m / 2;
     });
 
     await insertVenta({
@@ -7650,7 +7789,7 @@
   // Reparte el costo (inversión) de una venta en filamento / luz / máquina / pintura.
   // Ventas antiguas sin desglose: se estima con el costo actual del producto.
   function saleBreakdown(v) {
-    const tot = { filamento: 0, luz: 0, maquina: 0, pintura: 0, imanes: 0, argolla: 0 };
+    const tot = { filamento: 0, luz: 0, maquina: 0, pintura: 0, imanes: 0, argolla: 0, extras: 0 };
     let estimado = false, otros = 0;
     const its = v.items || [];
     its.forEach(i => {
@@ -7663,10 +7802,10 @@
         const p = productosCache.find(x => (i.productId && x.id === Number(i.productId)) || String(x.nombre || '').toLowerCase() === nom);
         if (p && isFinite(unit) && unit > 0) {
           const r = costDesglose(p);
-          const sum = r.filamento + r.luz + r.maquina + r.pintura + r.imanes + r.argolla;
+          const sum = r.filamento + r.luz + r.maquina + r.pintura + r.imanes + r.argolla + r.extras;
           if (sum > 0) {
             const k = unit / sum;
-            d = { filamento: r.filamento * k, luz: r.luz * k, maquina: r.maquina * k, pintura: r.pintura * k, imanes: r.imanes * k, argolla: r.argolla * k };
+            d = { filamento: r.filamento * k, luz: r.luz * k, maquina: r.maquina * k, pintura: r.pintura * k, imanes: r.imanes * k, argolla: r.argolla * k, extras: r.extras * k };
             estimado = true;
           }
         }
@@ -7678,7 +7817,7 @@
   }
 
   function desgloseHTML(b) {
-    const parts = [['🧵 Filamento', b.filamento], ['⚡ Luz', b.luz], ['⚙️ Máquina', b.maquina], ['🎨 Pintura', b.pintura], ['🧲 Imanes', b.imanes], ['🔗 Argollas', b.argolla], ['❔ Sin detalle', b.otros]]
+    const parts = [['🧵 Filamento', b.filamento], ['⚡ Luz', b.luz], ['⚙️ Máquina', b.maquina], ['🎨 Pintura', b.pintura], ['🧲 Imanes', b.imanes], ['🔗 Argollas', b.argolla], ['📦 Otros gastos', b.extras], ['❔ Sin detalle', b.otros]]
       .filter(x => x[1] >= 0.5)
       .map(x => `<span>${x[0]} <b>${fmt(x[1])}</b></span>`);
     if (!parts.length) return '';
@@ -7688,14 +7827,14 @@
   function renderDesgloseInversion(ventas) {
     const box = $('v-desglose-inversion');
     if (!box) return;
-    const t = { filamento: 0, luz: 0, maquina: 0, pintura: 0, imanes: 0, argolla: 0, otros: 0 };
+    const t = { filamento: 0, luz: 0, maquina: 0, pintura: 0, imanes: 0, argolla: 0, extras: 0, otros: 0 };
     let est = false;
     ventas.forEach(v => {
       const b = saleBreakdown(v);
-      ['filamento', 'luz', 'maquina', 'pintura', 'imanes', 'argolla', 'otros'].forEach(k => { t[k] += b[k] || 0; });
+      ['filamento', 'luz', 'maquina', 'pintura', 'imanes', 'argolla', 'extras', 'otros'].forEach(k => { t[k] += b[k] || 0; });
       if (b.estimado) est = true;
     });
-    const total = t.filamento + t.luz + t.maquina + t.pintura + t.imanes + t.argolla + t.otros;
+    const total = t.filamento + t.luz + t.maquina + t.pintura + t.imanes + t.argolla + t.extras + t.otros;
     if (total < 1) { box.innerHTML = ''; return; }
     const card = (ic, name, val) => `<div class="desg-card"><div class="t">${ic} ${name}</div><div class="v">${fmt(val)}</div><div class="p">${Math.round((val / total) * 100)}% de la inversión</div></div>`;
     box.innerHTML = `
@@ -7707,6 +7846,7 @@
         ${card('🎨', 'Pintura', t.pintura)}
         ${t.imanes >= 1 ? card('🧲', 'Imanes', t.imanes) : ''}
         ${t.argolla >= 1 ? card('🔗', 'Argollas', t.argolla) : ''}
+        ${t.extras >= 1 ? card('📦', 'Otros gastos', t.extras) : ''}
         ${t.otros >= 1 ? card('❔', 'Sin detalle', t.otros) : ''}
       </div>
       ${est ? '<p style="font-size:11px; color:var(--ink-faint); margin:6px 0 0;">Las ventas anteriores a esta función se estiman con el costo actual de cada producto.</p>' : ''}
@@ -7792,6 +7932,7 @@
           const esp = (i.precioEspecial ? ` <span style="color:#b45309; font-weight:700;">· 💲 precio especial ${fmt(i.precioUnit || 0)} c/u</span>` : '')
             + (Number(i.imanes) > 0 ? ` <span style="color:var(--ink-soft);">· 🧲 ${Number(i.imanes)}</span>` : '')
             + (i.argolla ? ' <span style="color:var(--ink-soft);">· 🔗 argolla</span>' : '');
+          if (i.esExtra) return `<span>📦 <strong>${esc(i.nombre)}</strong> ${fmt(i.costoUnit || 0)} <span style="color:var(--ink-soft);">· 50/50</span></span>`;
           return `<span>${dots}<strong>${esc(i.nombre)}</strong> (${esc(colTxt)}) x${i.cantidad}${esp}</span>`;
         }).join('<br>');
 
