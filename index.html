@@ -370,6 +370,27 @@
   .extra-item { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:5px 0; border-bottom:1px solid var(--line); }
   .extra-item .del { border:none; background:none; color:#b91c1c; font-size:16px; cursor:pointer; margin-left:8px; }
   .extras-note { font-size:11.5px; color:var(--ink-soft); margin:6px 0 0; }
+  .ag-btn { border:none; border-radius:10px; padding:9px 14px; font-weight:800; font-size:13.5px; cursor:pointer; }
+  .ag-btn.primary { background:var(--blue); color:#fff; }
+  .ag-btn.ghost { background:#eef2ff; color:#3730a3; }
+  .ag-form { margin-top:14px; padding-top:12px; border-top:1.5px solid var(--line); }
+  .ag-form input[type=text], .ag-form input[type=date], .ag-form textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; background:#fff; box-sizing:border-box; }
+  .ag-group { margin:14px 0 6px; font-size:12px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft); }
+  .ag-group.late { color:#b91c1c; } .ag-group.today { color:#b45309; }
+  .ag-card { border:1px solid var(--line); border-left:4px solid #93c5fd; border-radius:12px; padding:10px 12px; margin-bottom:8px; background:#fff; }
+  .ag-card.late { border-left-color:#ef4444; background:#fef2f2; } .ag-card.today { border-left-color:#f59e0b; background:#fffbeb; }
+  .ag-card.done { opacity:.6; border-left-color:#22c55e; }
+  .ag-card.nota { border-left-color:#a78bfa; }
+  .ag-title { font-weight:800; font-size:14.5px; margin:0 0 2px; }
+  .ag-meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; color:var(--ink-soft); }
+  .ag-chip { display:inline-block; padding:1px 8px; border-radius:999px; font-weight:700; font-size:11.5px; background:#eef2ff; color:#3730a3; }
+  .ag-chip.seba { background:#dcfce7; color:#166534; } .ag-chip.camila { background:#fce7f3; color:#9d174d; }
+  .ag-chip.date { background:#e0f2fe; color:#075985; } .ag-chip.late { background:#fee2e2; color:#b91c1c; } .ag-chip.today { background:#fef3c7; color:#b45309; }
+  .ag-notas { font-size:13px; margin:6px 0 0; white-space:pre-line; color:var(--ink); }
+  .ag-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .ag-actions button { border:1px solid var(--line); background:#fff; border-radius:8px; padding:5px 9px; font-size:12px; font-weight:700; cursor:pointer; }
+  .ag-actions button.go { background:#dcfce7; border-color:#86efac; color:#166534; }
+  .ag-actions button.del { color:#b91c1c; }
   .caja-row { flex-wrap: wrap; }
   .caja-extra { flex: 0 0 100%; min-width: 0; }
   .acc-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px; background:#eef2ff; color:#3730a3; margin-left:3px; }
@@ -1642,6 +1663,7 @@
   <nav class="tabs" id="nav-tabs-admin" style="display:none;">
     <button data-tab="caja" id="tab-btn-caja">🛒 Caja</button>
     <button data-tab="productos" class="active" id="tab-btn-productos">📦 Catálogo</button>
+    <button data-tab="agenda" id="tab-btn-agenda">📅 Agenda</button>
     <button data-tab="pedidos" id="tab-btn-pedidos">📋 Pedidos Web (<span id="admin-pending-orders-count">0</span>)</button>
     <button data-tab="costos">🧮 Costos</button>
     <button data-tab="ventas">📊 Ventas</button>
@@ -2055,6 +2077,65 @@
   </div>
 
   <!-- 4. VENTAS -->
+  <!-- AGENDA (SOLO ADMIN) -->
+  <div class="view" id="view-agenda">
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <p class="panel-title" style="margin:0 0 2px;">📅 Agenda de Seba y Camila</p>
+          <p style="font-size:12.5px; color:var(--ink-soft); margin:0;">Pedidos, fechas de entrega y notas. Solo la ven los administradores.</p>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="ag-btn ghost" id="ag-refresh" title="Actualizar">🔄</button>
+          <button type="button" class="ag-btn primary" id="ag-new">＋ Nuevo</button>
+        </div>
+      </div>
+
+      <div id="ag-form" class="ag-form" style="display:none;">
+        <div class="seg-row">
+          <button type="button" class="seg-btn active" data-agtipo="pedido">📦 Pedido</button>
+          <button type="button" class="seg-btn" data-agtipo="nota">📝 Nota</button>
+        </div>
+        <div class="field"><label for="ag-titulo">¿Qué hay que hacer?</label>
+          <input type="text" id="ag-titulo" maxlength="200" placeholder="Ej: Crear Funko Pop de Javiera">
+        </div>
+        <div class="field" id="ag-cliente-wrap"><label for="ag-cliente">Cliente</label>
+          <input type="text" id="ag-cliente" maxlength="120" placeholder="Nombre de quien lo pidió">
+        </div>
+        <div class="field"><label for="ag-fecha">Fecha de entrega (opcional)</label>
+          <input type="date" id="ag-fecha">
+        </div>
+        <p class="eyebrow" style="margin:10px 0 6px;">Le toca a</p>
+        <div class="seg-row" id="ag-asignado">
+          <button type="button" class="seg-btn" data-agasig="seba">👤 Seba</button>
+          <button type="button" class="seg-btn" data-agasig="camila">👩 Camila</button>
+          <button type="button" class="seg-btn active" data-agasig="ambos">👥 Ambos</button>
+        </div>
+        <div class="field" style="display:block; margin-top:10px;"><label for="ag-notas" style="display:block; margin-bottom:6px;">Notas</label>
+          <textarea id="ag-notas" maxlength="2000" rows="3" placeholder="Ej: Entregar a Camila para pintar, colores azul y blanco…"></textarea>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button type="button" class="ag-btn primary" id="ag-save" style="flex:1;">Guardar</button>
+          <button type="button" class="ag-btn ghost" id="ag-cancel">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="seg-row" id="ag-filtro-estado">
+        <button type="button" class="seg-btn active" data-agf="pendientes">Pendientes</button>
+        <button type="button" class="seg-btn" data-agf="entregados">Entregados</button>
+        <button type="button" class="seg-btn" data-agf="todos">Todos</button>
+      </div>
+      <div class="seg-row" id="ag-filtro-persona" style="margin-top:8px;">
+        <button type="button" class="seg-btn active" data-agp="todos">Todos</button>
+        <button type="button" class="seg-btn" data-agp="seba">👤 Seba</button>
+        <button type="button" class="seg-btn" data-agp="camila">👩 Camila</button>
+      </div>
+      <div id="ag-list" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
   <div class="view" id="view-ventas">
     <div class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
@@ -3164,6 +3245,7 @@
       if (btn.dataset.tab === 'caja') renderCaja();
       if (btn.dataset.tab === 'ventas') renderVentas();
       if (btn.dataset.tab === 'pedidos') renderAdminPedidosList();
+      if (btn.dataset.tab === 'agenda') { renderAgenda(); loadAgendaFromDB().then(renderAgenda); }
     });
   });
 
@@ -3564,13 +3646,14 @@
   async function loadAllData() {
     await loadAjustesFromDB();
     await loadColoresFromDB();
-    await Promise.all([loadProductosFromDB(), loadVentasFromDB(), loadAdminPedidosFromDB(), loadMovimientosFromDB()]);
+    await Promise.all([loadProductosFromDB(), loadVentasFromDB(), loadAdminPedidosFromDB(), loadMovimientosFromDB(), loadAgendaFromDB()]);
     calcCostos();
     renderProductos();
     renderCaja();
     if (isAdmin) {
       try { renderVentas(); } catch (e) {}
       try { renderAdminPedidosList(); } catch (e) {}
+      try { renderAgenda(); } catch (e) {}
       scheduleCatalogSync();
     }
   }
@@ -7449,6 +7532,162 @@
     $('caja-buscar').value = '';
     cajaBusqueda = '';
     document.querySelector('nav.tabs button[data-tab="ventas"]').click();
+  });
+
+  // ---------- Agenda (solo admin) ----------
+  let agendaCache = [];
+  let agForm = { id: null, tipo: 'pedido', asignado: 'ambos' };
+  let agFiltroEstado = 'pendientes', agFiltroPersona = 'todos';
+  const AG_ESTADOS = ['pendiente', 'en_proceso', 'listo', 'entregado'];
+  const AG_ESTADO_TXT = { pendiente: '🕓 Pendiente', en_proceso: '🛠️ En proceso', listo: '✅ Listo', entregado: '📬 Entregado' };
+  const AG_PERSONA_TXT = { seba: '👤 Seba', camila: '👩 Camila', ambos: '👥 Ambos' };
+
+  function agHoy() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function agParse(f) { if (!f) return null; const [y, m, d] = String(f).split('-').map(Number); return new Date(y, m - 1, d); }
+  function agDias(f) { const d = agParse(f); return d ? Math.round((d - agHoy()) / 86400000) : null; }
+  function agFechaTxt(f) { const d = agParse(f); return d ? d.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' }) : ''; }
+
+  async function loadAgendaFromDB() {
+    if (!isAdmin) { agendaCache = []; return; }
+    try {
+      const { data, error } = await db.from('agenda').select('*').order('fecha_entrega', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
+      if (!error && data) agendaCache = data;
+    } catch (e) { console.warn('agenda', e); }
+  }
+
+  function updateAgendaBadge() {
+    const b = $('tab-btn-agenda');
+    if (!b) return;
+    const n = agendaCache.filter(a => a.tipo === 'pedido' && a.estado !== 'entregado' && a.fecha_entrega && agDias(a.fecha_entrega) <= 0).length;
+    b.textContent = n > 0 ? `📅 Agenda (${n})` : '📅 Agenda';
+  }
+
+  function agCardHTML(a) {
+    const dias = agDias(a.fecha_entrega);
+    const hecho = a.estado === 'entregado';
+    const cls = a.tipo === 'nota' ? 'nota' : hecho ? 'done' : (dias !== null && dias < 0) ? 'late' : (dias === 0) ? 'today' : '';
+    let fechaChip = '';
+    if (a.fecha_entrega) {
+      const rel = dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : dias < 0 ? `hace ${-dias} d` : `en ${dias} d`;
+      const c = hecho ? 'date' : dias < 0 ? 'late' : dias === 0 ? 'today' : 'date';
+      fechaChip = `<span class="ag-chip ${c}">📅 ${esc(agFechaTxt(a.fecha_entrega))}${hecho ? '' : ' · ' + rel}</span>`;
+    }
+    const siguiente = { pendiente: ['en_proceso', '🛠️ En proceso'], en_proceso: ['listo', '✅ Listo'], listo: ['entregado', '📬 Entregado'] }[a.estado];
+    return `<div class="ag-card ${cls}" data-id="${a.id}">
+      <p class="ag-title">${a.tipo === 'nota' ? '📝' : '📦'} ${esc(a.titulo)}</p>
+      <div class="ag-meta">
+        ${a.cliente ? `<span>👤 ${esc(a.cliente)}</span>` : ''}
+        <span class="ag-chip ${esc(a.asignado)}">${esc(AG_PERSONA_TXT[a.asignado] || a.asignado)}</span>
+        ${fechaChip}
+        ${a.tipo === 'pedido' ? `<span class="ag-chip">${esc(AG_ESTADO_TXT[a.estado] || a.estado)}</span>` : ''}
+      </div>
+      ${a.notas ? `<p class="ag-notas">${esc(a.notas)}</p>` : ''}
+      <div class="ag-actions">
+        ${a.tipo === 'pedido' && siguiente ? `<button type="button" class="go" data-agact="estado" data-to="${siguiente[0]}">${siguiente[1]}</button>` : ''}
+        ${a.tipo === 'pedido' && hecho ? `<button type="button" data-agact="estado" data-to="pendiente">↩︎ Reabrir</button>` : ''}
+        <button type="button" data-agact="edit">✏️ Editar</button>
+        <button type="button" class="del" data-agact="del">🗑️</button>
+      </div>
+    </div>`;
+  }
+
+  function renderAgenda() {
+    updateAgendaBadge();
+    const box = $('ag-list');
+    if (!box) return;
+    let list = agendaCache.slice();
+    if (agFiltroPersona !== 'todos') list = list.filter(a => a.asignado === agFiltroPersona || a.asignado === 'ambos');
+    if (agFiltroEstado === 'pendientes') list = list.filter(a => a.estado !== 'entregado');
+    else if (agFiltroEstado === 'entregados') list = list.filter(a => a.estado === 'entregado');
+    if (!list.length) { box.innerHTML = '<p style="color:var(--ink-soft); font-size:13px; text-align:center; padding:18px 0;">No hay nada por aquí. Toca “＋ Nuevo” para agregar un pedido o una nota.</p>'; return; }
+
+    const g = { late: [], today: [], week: [], later: [], nodate: [], notas: [], done: [] };
+    list.forEach(a => {
+      if (a.estado === 'entregado') return g.done.push(a);
+      if (a.tipo === 'nota') return g.notas.push(a);
+      const d = agDias(a.fecha_entrega);
+      if (d === null) g.nodate.push(a); else if (d < 0) g.late.push(a); else if (d === 0) g.today.push(a); else if (d <= 7) g.week.push(a); else g.later.push(a);
+    });
+    const sec = (cls, title, arr) => arr.length ? `<p class="ag-group ${cls}">${title} (${arr.length})</p>${arr.map(agCardHTML).join('')}` : '';
+    box.innerHTML = sec('late', '⚠️ Atrasados', g.late) + sec('today', '🔥 Para hoy', g.today) + sec('', '📆 Próximos 7 días', g.week)
+      + sec('', '🗓️ Más adelante', g.later) + sec('', '🕓 Sin fecha', g.nodate) + sec('', '📝 Notas', g.notas) + sec('', '📬 Entregados', g.done);
+  }
+
+  function agOpenForm(a) {
+    agForm = { id: a ? a.id : null, tipo: a ? a.tipo : 'pedido', asignado: a ? a.asignado : 'ambos' };
+    $('ag-titulo').value = a ? a.titulo : '';
+    $('ag-cliente').value = a ? a.cliente : '';
+    $('ag-fecha').value = a && a.fecha_entrega ? a.fecha_entrega : '';
+    $('ag-notas').value = a ? a.notas : '';
+    agSyncForm();
+    $('ag-form').style.display = 'block';
+    $('ag-titulo').focus();
+    $('ag-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function agSyncForm() {
+    document.querySelectorAll('#ag-form [data-agtipo]').forEach(b => b.classList.toggle('active', b.dataset.agtipo === agForm.tipo));
+    document.querySelectorAll('#ag-asignado [data-agasig]').forEach(b => b.classList.toggle('active', b.dataset.agasig === agForm.asignado));
+    $('ag-cliente-wrap').style.display = agForm.tipo === 'pedido' ? '' : 'none';
+    $('ag-save').textContent = agForm.id ? 'Guardar cambios' : 'Guardar';
+  }
+
+  $('ag-new')?.addEventListener('click', () => agOpenForm(null));
+  $('ag-cancel')?.addEventListener('click', () => { $('ag-form').style.display = 'none'; });
+  $('ag-refresh')?.addEventListener('click', async () => { await loadAgendaFromDB(); renderAgenda(); });
+  document.querySelectorAll('#ag-form [data-agtipo]').forEach(b => b.addEventListener('click', () => { agForm.tipo = b.dataset.agtipo; agSyncForm(); }));
+  document.querySelectorAll('#ag-asignado [data-agasig]').forEach(b => b.addEventListener('click', () => { agForm.asignado = b.dataset.agasig; agSyncForm(); }));
+  document.querySelectorAll('#ag-filtro-estado [data-agf]').forEach(b => b.addEventListener('click', () => {
+    agFiltroEstado = b.dataset.agf;
+    document.querySelectorAll('#ag-filtro-estado .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    renderAgenda();
+  }));
+  document.querySelectorAll('#ag-filtro-persona [data-agp]').forEach(b => b.addEventListener('click', () => {
+    agFiltroPersona = b.dataset.agp;
+    document.querySelectorAll('#ag-filtro-persona .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    renderAgenda();
+  }));
+
+  $('ag-save')?.addEventListener('click', async () => {
+    if (!isAdmin) return;
+    const titulo = $('ag-titulo').value.trim();
+    if (!titulo) { $('ag-titulo').focus(); $('ag-titulo').classList.add('input-error'); return; }
+    $('ag-titulo').classList.remove('input-error');
+    const row = {
+      titulo: titulo.slice(0, 200),
+      tipo: agForm.tipo,
+      cliente: agForm.tipo === 'pedido' ? $('ag-cliente').value.trim().slice(0, 120) : '',
+      asignado: agForm.asignado,
+      fecha_entrega: $('ag-fecha').value || null,
+      notas: $('ag-notas').value.trim().slice(0, 2000),
+      updated_at: new Date().toISOString()
+    };
+    try {
+      let error;
+      if (agForm.id) ({ error } = await db.from('agenda').update(row).eq('id', agForm.id));
+      else ({ error } = await db.from('agenda').insert(Object.assign(row, { creado_por: currentAdminUser ? currentAdminUser.name : '' })));
+      if (error) { alert('No se pudo guardar: ' + error.message); return; }
+    } catch (e) { alert('No se pudo guardar.'); return; }
+    $('ag-form').style.display = 'none';
+    await loadAgendaFromDB(); renderAgenda();
+  });
+
+  $('ag-list')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-agact]');
+    const card = e.target.closest('.ag-card');
+    if (!btn || !card || !isAdmin) return;
+    const id = Number(card.dataset.id);
+    const a = agendaCache.find(x => x.id === id);
+    if (!a) return;
+    if (btn.dataset.agact === 'edit') return agOpenForm(a);
+    try {
+      if (btn.dataset.agact === 'del') {
+        if (!confirm('¿Eliminar “' + a.titulo + '”?')) return;
+        await db.from('agenda').delete().eq('id', id);
+      } else if (btn.dataset.agact === 'estado' && AG_ESTADOS.includes(btn.dataset.to)) {
+        await db.from('agenda').update({ estado: btn.dataset.to, updated_at: new Date().toISOString() }).eq('id', id);
+      }
+    } catch (err) { console.error(err); }
+    await loadAgendaFromDB(); renderAgenda();
   });
 
   // ---------- Ventas DB & View ----------
