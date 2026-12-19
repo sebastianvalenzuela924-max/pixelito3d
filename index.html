@@ -370,6 +370,26 @@
   .extra-item { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:5px 0; border-bottom:1px solid var(--line); }
   .extra-item .del { border:none; background:none; color:#b91c1c; font-size:16px; cursor:pointer; margin-left:8px; }
   .extras-note { font-size:11.5px; color:var(--ink-soft); margin:6px 0 0; }
+  .cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .cal-head button { border:none; background:#eef2ff; color:#3730a3; border-radius:10px; width:38px; height:34px; font-size:18px; font-weight:800; cursor:pointer; }
+  .cal-head .mes { font-weight:800; font-size:16px; }
+  .cal-head .mes::first-letter { text-transform:uppercase; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
+  .cal-dow { text-align:center; font-size:11px; font-weight:800; color:var(--ink-soft); padding:2px 0; }
+  .cal-day { position:relative; min-height:54px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:4px 2px 3px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; font:inherit; }
+  .cal-day.out { opacity:.35; }
+  .cal-day.today { border:2px solid var(--blue); }
+  .cal-day.sel { background:#dbeafe; }
+  .cal-day.has { background:#f0f9ff; }
+  .cal-day.has-late { background:#fef2f2; border-color:#fca5a5; }
+  .cal-day .n { font-size:13px; font-weight:700; }
+  .cal-dots { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:100%; }
+  .cal-dot { width:7px; height:7px; border-radius:50%; background:#3b82f6; }
+  .cal-dot.seba { background:#22c55e; } .cal-dot.camila { background:#ec4899; } .cal-dot.ambos { background:#6366f1; }
+  .cal-dot.late { background:#ef4444; } .cal-dot.done { background:#cbd5e1; }
+  .cal-count { font-size:10px; font-weight:800; color:#075985; background:#bae6fd; border-radius:999px; padding:0 6px; }
+  .cal-legend { display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px; color:var(--ink-soft); margin:10px 0 4px; }
+  .cal-legend span { display:inline-flex; align-items:center; gap:4px; }
   .ag-btn { border:none; border-radius:10px; padding:9px 14px; font-weight:800; font-size:13.5px; cursor:pointer; }
   .ag-btn.primary { background:var(--blue); color:#fff; }
   .ag-btn.ghost { background:#eef2ff; color:#3730a3; }
@@ -2122,6 +2142,10 @@
     </div>
 
     <div class="panel">
+      <div class="seg-row" id="ag-vista" style="margin-bottom:8px;">
+        <button type="button" class="seg-btn active" data-agv="lista">☰ Lista</button>
+        <button type="button" class="seg-btn" data-agv="calendario">📆 Calendario</button>
+      </div>
       <div class="seg-row" id="ag-filtro-estado">
         <button type="button" class="seg-btn active" data-agf="pendientes">Pendientes</button>
         <button type="button" class="seg-btn" data-agf="entregados">Entregados</button>
@@ -7591,6 +7615,49 @@
     </div>`;
   }
 
+  let agVista = 'lista';
+  let agMes = new Date(agHoy().getFullYear(), agHoy().getMonth(), 1);
+  let agDiaSel = null;
+  const agKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  function renderCalendario(box, list) {
+    const porDia = {};
+    list.forEach(a => { if (a.fecha_entrega) (porDia[a.fecha_entrega] = porDia[a.fecha_entrega] || []).push(a); });
+    const sinFecha = list.filter(a => !a.fecha_entrega).length;
+    const y = agMes.getFullYear(), m = agMes.getMonth();
+    const primero = new Date(y, m, 1);
+    const offset = (primero.getDay() + 6) % 7; // semana parte en lunes
+    const inicio = new Date(y, m, 1 - offset);
+    const hoyK = agKey(agHoy());
+    let celdas = '';
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i);
+      if (i >= 35 && d.getMonth() !== m) break;
+      const k = agKey(d);
+      const items = porDia[k] || [];
+      const late = items.some(a => a.estado !== 'entregado' && a.tipo === 'pedido' && k < hoyK);
+      const dots = items.slice(0, 4).map(a => `<span class="cal-dot ${a.estado === 'entregado' ? 'done' : (late && a.estado !== 'entregado' ? 'late' : esc(a.asignado))}"></span>`).join('');
+      celdas += `<button type="button" class="cal-day${d.getMonth() !== m ? ' out' : ''}${k === hoyK ? ' today' : ''}${k === agDiaSel ? ' sel' : ''}${items.length ? (late ? ' has-late' : ' has') : ''}" data-day="${k}">
+        <span class="n">${d.getDate()}</span>
+        ${items.length ? `<span class="cal-dots">${dots}</span>${items.length > 4 ? `<span class="cal-count">+${items.length - 4}</span>` : ''}` : ''}
+      </button>`;
+    }
+    const titulo = primero.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+    let detalle = '';
+    if (agDiaSel) {
+      const its = porDia[agDiaSel] || [];
+      const dd = agParse(agDiaSel).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+      detalle = `<p class="ag-group" style="text-transform:none;">${esc(dd)} (${its.length})</p>` + (its.length ? its.map(agCardHTML).join('') : '<p style="color:var(--ink-soft); font-size:13px;">Nada agendado este día.</p>');
+    }
+    box.innerHTML = `<div class="cal-head"><button type="button" data-calnav="-1" aria-label="Mes anterior">‹</button><span class="mes">${esc(titulo)}</span><button type="button" data-calnav="1" aria-label="Mes siguiente">›</button></div>
+      <div class="cal-grid">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<div class="cal-dow">${x}</div>`).join('')}${celdas}</div>
+      <div class="cal-legend"><span><i class="cal-dot seba"></i>Seba</span><span><i class="cal-dot camila"></i>Camila</span><span><i class="cal-dot ambos"></i>Ambos</span><span><i class="cal-dot late"></i>Atrasado</span><span><i class="cal-dot done"></i>Entregado</span></div>
+      ${sinFecha ? `<p style="font-size:12px; color:var(--ink-soft); margin:4px 0;">🕓 ${sinFecha} sin fecha (míralos en la vista Lista).</p>` : ''}
+      <div style="margin-top:6px;">${detalle || '<p style="font-size:12.5px; color:var(--ink-soft);">Toca un día para ver lo que hay que entregar.</p>'}</div>`;
+    box.querySelectorAll('[data-calnav]').forEach(b => b.addEventListener('click', () => { agMes = new Date(agMes.getFullYear(), agMes.getMonth() + Number(b.dataset.calnav), 1); agDiaSel = null; renderAgenda(); }));
+    box.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { agDiaSel = (agDiaSel === b.dataset.day) ? null : b.dataset.day; renderAgenda(); }));
+  }
+
   function renderAgenda() {
     updateAgendaBadge();
     const box = $('ag-list');
@@ -7599,6 +7666,7 @@
     if (agFiltroPersona !== 'todos') list = list.filter(a => a.asignado === agFiltroPersona || a.asignado === 'ambos');
     if (agFiltroEstado === 'pendientes') list = list.filter(a => a.estado !== 'entregado');
     else if (agFiltroEstado === 'entregados') list = list.filter(a => a.estado === 'entregado');
+    if (agVista === 'calendario') return renderCalendario(box, list);
     if (!list.length) { box.innerHTML = '<p style="color:var(--ink-soft); font-size:13px; text-align:center; padding:18px 0;">No hay nada por aquí. Toca “＋ Nuevo” para agregar un pedido o una nota.</p>'; return; }
 
     const g = { late: [], today: [], week: [], later: [], nodate: [], notas: [], done: [] };
@@ -7631,7 +7699,16 @@
     $('ag-save').textContent = agForm.id ? 'Guardar cambios' : 'Guardar';
   }
 
-  $('ag-new')?.addEventListener('click', () => agOpenForm(null));
+  document.querySelectorAll('#ag-vista [data-agv]').forEach(b => b.addEventListener('click', () => {
+    agVista = b.dataset.agv;
+    document.querySelectorAll('#ag-vista .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    renderAgenda();
+  }));
+  $('ag-new')?.addEventListener('click', () => {
+    agOpenForm(null);
+    if (agVista === 'calendario' && agDiaSel) $('ag-fecha').value = agDiaSel; // día elegido como fecha de entrega
+  });
+  $('ag-new-placeholder')?.remove();
   $('ag-cancel')?.addEventListener('click', () => { $('ag-form').style.display = 'none'; });
   $('ag-refresh')?.addEventListener('click', async () => { await loadAgendaFromDB(); renderAgenda(); });
   document.querySelectorAll('#ag-form [data-agtipo]').forEach(b => b.addEventListener('click', () => { agForm.tipo = b.dataset.agtipo; agSyncForm(); }));
